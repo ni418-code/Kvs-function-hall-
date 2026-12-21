@@ -1,0 +1,8 @@
+{
+  "name": "Remix KVS Function Hall",
+  "description": "Luxury wedding venue and function hall website with hall booking enquiries, photo and video galleries, and a full admin content management portal.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

@@ -1,0 +1,219 @@
+{
+  "entities": {
+    "SiteConfig": {
+      "title": "SiteConfig",
+      "description": "Public website branding, copy, contact information, theme, and section visibility.",
+      "type": "object",
+      "properties": {
+        "brandName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "seoTitle": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "seoDescription": { "type": "string", "maxLength": 300 },
+        "heroHeading": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "heroSubheading": { "type": "string", "maxLength": 300 },
+        "heroImageUrl": { "type": "string", "maxLength": 1000 },
+        "heroVideoUrl": { "type": "string", "maxLength": 1000 },
+        "logoUrl": { "type": "string", "maxLength": 1000 },
+        "aboutTitle": { "type": "string", "maxLength": 160 },
+        "aboutDescription": { "type": "string", "maxLength": 3000 },
+        "aboutSecondary": { "type": "string", "maxLength": 2000 },
+        "aboutImageUrl": { "type": "string", "maxLength": 1000 },
+        "whyChooseTitle": { "type": "string", "maxLength": 160 },
+        "whyChooseItems": { "type": "array", "description": "Up to 8 editable highlight items" },
+        "phone": { "type": "string", "minLength": 7, "maxLength": 20 },
+        "whatsapp": { "type": "string", "minLength": 7, "maxLength": 20 },
+        "whatsappMessage": { "type": "string", "maxLength": 400 },
+        "email": { "type": "string", "maxLength": 160 },
+        "address": { "type": "string", "maxLength": 400 },
+        "timings": { "type": "string", "maxLength": 200 },
+        "mapsUrl": { "type": "string", "maxLength": 1000 },
+        "mapsEmbedUrl": { "type": "string", "maxLength": 1000 },
+        "footerText": { "type": "string", "maxLength": 400 },
+        "socialLinks": { "type": "object" },
+        "theme": { "type": "object" },
+        "sectionVisibility": { "type": "object" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["brandName", "heroHeading", "phone", "whatsapp", "updatedAt"]
+    },
+    "Facility": {
+      "title": "Facility",
+      "description": "Hall feature or amenity displayed only when confirmed by the administrator.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "description": { "type": "string", "maxLength": 500 },
+        "value": { "type": "string", "maxLength": 160 },
+        "icon": { "type": "string", "maxLength": 50 },
+        "confirmed": { "type": "boolean" },
+        "order": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "confirmed", "order", "updatedAt"]
+    },
+    "Occasion": {
+      "title": "Occasion",
+      "description": "Event type hosted at the venue.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "description": { "type": "string", "maxLength": 500 },
+        "imageUrl": { "type": "string", "maxLength": 1000 },
+        "enabled": { "type": "boolean" },
+        "order": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "enabled", "order", "updatedAt"]
+    },
+    "GalleryItem": {
+      "title": "GalleryItem",
+      "description": "Published venue photo gallery record.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "description": { "type": "string", "maxLength": 400 },
+        "category": { "type": "string", "enum": ["Function Hall", "Weddings", "Decorations", "Stage Setup", "Dining", "Events"] },
+        "imageUrl": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "altText": { "type": "string", "maxLength": 200 },
+        "order": { "type": "number" },
+        "published": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "category", "imageUrl", "order", "published", "createdAt", "updatedAt"]
+    },
+    "VideoItem": {
+      "title": "VideoItem",
+      "description": "Venue video gallery record supporting uploads, URLs, and YouTube links.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "description": { "type": "string", "maxLength": 400 },
+        "videoType": { "type": "string", "enum": ["upload", "url", "youtube"] },
+        "videoUrl": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "thumbnailUrl": { "type": "string", "maxLength": 1000 },
+        "order": { "type": "number" },
+        "published": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "videoType", "videoUrl", "order", "published", "createdAt", "updatedAt"]
+    },
+    "Testimonial": {
+      "title": "Testimonial",
+      "description": "Customer testimonial published by the venue administrator.",
+      "type": "object",
+      "properties": {
+        "clientName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "eventType": { "type": "string", "maxLength": 80 },
+        "eventDate": { "type": "string", "maxLength": 40 },
+        "quote": { "type": "string", "minLength": 1, "maxLength": 800 },
+        "published": { "type": "boolean" },
+        "order": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["clientName", "quote", "published", "order", "createdAt", "updatedAt"]
+    },
+    "AvailabilitySlot": {
+      "title": "AvailabilitySlot",
+      "description": "Admin-configured available or blocked date/session entries.",
+      "type": "object",
+      "properties": {
+        "date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$", "maxLength": 10 },
+        "session": { "type": "string", "enum": ["Morning", "Evening", "Full Day"] },
+        "status": { "type": "string", "enum": ["available", "blocked"] },
+        "note": { "type": "string", "maxLength": 200 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["date", "session", "status", "updatedAt"]
+    },
+    "BookedSlot": {
+      "title": "BookedSlot",
+      "description": "Public anonymized lock document preventing conflicting confirmed bookings (no PII).",
+      "type": "object",
+      "properties": {
+        "date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$", "maxLength": 10 },
+        "session": { "type": "string", "enum": ["Morning", "Evening", "Full Day"] },
+        "bookingRef": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "status": { "type": "string", "enum": ["confirmed"] },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["date", "session", "bookingRef", "status", "updatedAt"]
+    },
+    "BookingEnquiry": {
+      "title": "BookingEnquiry",
+      "description": "Private customer booking enquiry readable and manageable only by admins.",
+      "type": "object",
+      "properties": {
+        "enquiryId": { "type": "string", "pattern": "^KVS-\\d{4}-[A-Z0-9]{4,8}$", "maxLength": 24 },
+        "customerName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "mobile": { "type": "string", "pattern": "^[+0-9\\s\\-]{7,18}$", "maxLength": 18 },
+        "whatsapp": { "type": "string", "pattern": "^[+0-9\\s\\-]{7,18}$", "maxLength": 18 },
+        "email": { "type": "string", "maxLength": 160 },
+        "eventType": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "eventDate": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$", "maxLength": 10 },
+        "session": { "type": "string", "enum": ["Morning", "Evening", "Full Day"] },
+        "expectedGuests": { "type": "number" },
+        "requirements": { "type": "string", "maxLength": 1500 },
+        "status": { "type": "string", "enum": ["pending", "confirmed", "rejected", "cancelled"] },
+        "adminNotes": { "type": "string", "maxLength": 1500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["enquiryId", "customerName", "mobile", "whatsapp", "eventType", "eventDate", "session", "expectedGuests", "status", "createdAt", "updatedAt"]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized admin UID registry managed by the primary owner.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "maxLength": 160 },
+        "role": { "type": "string", "enum": ["admin"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "role", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/site_config/{docId}": {
+      "schema": { "$ref": "#/entities/SiteConfig" },
+      "description": "Global site configuration singleton at /site_config/main."
+    },
+    "/facilities/{facilityId}": {
+      "schema": { "$ref": "#/entities/Facility" },
+      "description": "Hall facilities confirmed by the administrator."
+    },
+    "/occasions/{occasionId}": {
+      "schema": { "$ref": "#/entities/Occasion" },
+      "description": "Event types and celebration categories."
+    },
+    "/gallery/{itemId}": {
+      "schema": { "$ref": "#/entities/GalleryItem" },
+      "description": "Photo gallery items organized by category."
+    },
+    "/videos/{videoId}": {
+      "schema": { "$ref": "#/entities/VideoItem" },
+      "description": "Video gallery items (uploaded MP4, URL, or YouTube)."
+    },
+    "/testimonials/{testimonialId}": {
+      "schema": { "$ref": "#/entities/Testimonial" },
+      "description": "Admin-curated customer testimonials."
+    },
+    "/availability/{slotId}": {
+      "schema": { "$ref": "#/entities/AvailabilitySlot" },
+      "description": "Admin-configured date and session availability."
+    },
+    "/booked_slots/{slotId}": {
+      "schema": { "$ref": "#/entities/BookedSlot" },
+      "description": "Anonymized confirmed date+session locks preventing double bookings."
+    },
+    "/bookings/{bookingId}": {
+      "schema": { "$ref": "#/entities/BookingEnquiry" },
+      "description": "Private customer booking enquiries accessible only to admins."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Additional admin user UIDs managed by the primary owner."
+    }
+  }
+}

@@ -1,0 +1,339 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---- Global Hardened Primitives ----
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwnerAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'sivanag7272@gmail.com';
+    }
+
+    function isAdmin() {
+      return isOwnerAdmin() || (
+        isVerifiedUser() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isOptionalString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isValidUrlString(val, maxLen) {
+      return val is string && val.size() <= maxLen && (
+        val.size() == 0 ||
+        val.matches('^https://.*') ||
+        val.matches('^http://.*') ||
+        val.matches('^/.*')
+      );
+    }
+
+    function isValidSession(session) {
+      return session in ['Morning', 'Evening', 'Full Day'];
+    }
+
+    function isValidDateStr(dateStr) {
+      return dateStr is string && dateStr.size() == 10 && dateStr.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    // ---- Entity Validation Blueprints ----
+    function isValidSiteConfig(data) {
+      return data.keys().hasAll(['brandName', 'heroHeading', 'phone', 'whatsapp', 'updatedAt'])
+        && data.keys().hasOnly([
+          'brandName', 'seoTitle', 'seoDescription', 'heroHeading', 'heroSubheading',
+          'heroImageUrl', 'heroVideoUrl', 'logoUrl', 'aboutTitle', 'aboutDescription',
+          'aboutSecondary', 'aboutImageUrl', 'whyChooseTitle', 'whyChooseItems',
+          'phone', 'whatsapp', 'whatsappMessage', 'email', 'address', 'timings',
+          'mapsUrl', 'mapsEmbedUrl', 'footerText', 'socialLinks', 'theme',
+          'sectionVisibility', 'updatedAt'
+        ])
+        && data.brandName is string && data.brandName.size() >= 1 && data.brandName.size() <= 100
+        && isOptionalString(data, 'seoTitle', 120)
+        && isOptionalString(data, 'seoDescription', 300)
+        && data.heroHeading is string && data.heroHeading.size() >= 1 && data.heroHeading.size() <= 160
+        && isOptionalString(data, 'heroSubheading', 300)
+        && (!('heroImageUrl' in data) || isValidUrlString(data.heroImageUrl, 1000))
+        && (!('heroVideoUrl' in data) || isValidUrlString(data.heroVideoUrl, 1000))
+        && (!('logoUrl' in data) || isValidUrlString(data.logoUrl, 1000))
+        && isOptionalString(data, 'aboutTitle', 160)
+        && isOptionalString(data, 'aboutDescription', 3000)
+        && isOptionalString(data, 'aboutSecondary', 2000)
+        && (!('aboutImageUrl' in data) || isValidUrlString(data.aboutImageUrl, 1000))
+        && isOptionalString(data, 'whyChooseTitle', 160)
+        && (!('whyChooseItems' in data) || (data.whyChooseItems is list && data.whyChooseItems.size() <= 8))
+        && data.phone is string && data.phone.size() >= 7 && data.phone.size() <= 20
+        && data.whatsapp is string && data.whatsapp.size() >= 7 && data.whatsapp.size() <= 20
+        && isOptionalString(data, 'whatsappMessage', 400)
+        && isOptionalString(data, 'email', 160)
+        && isOptionalString(data, 'address', 400)
+        && isOptionalString(data, 'timings', 200)
+        && (!('mapsUrl' in data) || isValidUrlString(data.mapsUrl, 1000))
+        && (!('mapsEmbedUrl' in data) || isValidUrlString(data.mapsEmbedUrl, 1000))
+        && isOptionalString(data, 'footerText', 400)
+        && (!('socialLinks' in data) || (data.socialLinks is map && data.socialLinks.size() <= 10))
+        && (!('theme' in data) || (data.theme is map && data.theme.size() <= 12))
+        && (!('sectionVisibility' in data) || (data.sectionVisibility is map && data.sectionVisibility.size() <= 16))
+        && data.updatedAt == request.time;
+    }
+
+    function isValidFacility(data) {
+      return data.keys().hasAll(['name', 'confirmed', 'order', 'updatedAt'])
+        && data.keys().hasOnly(['name', 'description', 'value', 'icon', 'confirmed', 'order', 'updatedAt'])
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 100
+        && isOptionalString(data, 'description', 500)
+        && isOptionalString(data, 'value', 160)
+        && isOptionalString(data, 'icon', 50)
+        && data.confirmed is bool
+        && data.order is number
+        && data.updatedAt == request.time;
+    }
+
+    function isValidOccasion(data) {
+      return data.keys().hasAll(['title', 'enabled', 'order', 'updatedAt'])
+        && data.keys().hasOnly(['title', 'description', 'imageUrl', 'enabled', 'order', 'updatedAt'])
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 100
+        && isOptionalString(data, 'description', 500)
+        && (!('imageUrl' in data) || isValidUrlString(data.imageUrl, 1000))
+        && data.enabled is bool
+        && data.order is number
+        && data.updatedAt == request.time;
+    }
+
+    function isValidGalleryItem(data) {
+      return data.keys().hasAll(['title', 'category', 'imageUrl', 'order', 'published', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['title', 'description', 'category', 'imageUrl', 'altText', 'order', 'published', 'createdAt', 'updatedAt'])
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && isOptionalString(data, 'description', 400)
+        && data.category in ['Function Hall', 'Weddings', 'Decorations', 'Stage Setup', 'Dining', 'Events']
+        && isValidUrlString(data.imageUrl, 1000) && data.imageUrl.size() >= 1
+        && isOptionalString(data, 'altText', 200)
+        && data.order is number
+        && data.published is bool
+        && data.createdAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    function isValidVideoItem(data) {
+      return data.keys().hasAll(['title', 'videoType', 'videoUrl', 'order', 'published', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['title', 'description', 'videoType', 'videoUrl', 'thumbnailUrl', 'order', 'published', 'createdAt', 'updatedAt'])
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && isOptionalString(data, 'description', 400)
+        && data.videoType in ['upload', 'url', 'youtube']
+        && isValidUrlString(data.videoUrl, 1000) && data.videoUrl.size() >= 1
+        && (!('thumbnailUrl' in data) || isValidUrlString(data.thumbnailUrl, 1000))
+        && data.order is number
+        && data.published is bool
+        && data.createdAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    function isValidTestimonial(data) {
+      return data.keys().hasAll(['clientName', 'quote', 'published', 'order', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['clientName', 'eventType', 'eventDate', 'quote', 'published', 'order', 'createdAt', 'updatedAt'])
+        && data.clientName is string && data.clientName.size() >= 1 && data.clientName.size() <= 100
+        && isOptionalString(data, 'eventType', 80)
+        && isOptionalString(data, 'eventDate', 40)
+        && data.quote is string && data.quote.size() >= 1 && data.quote.size() <= 800
+        && data.published is bool
+        && data.order is number
+        && data.createdAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    function isValidAvailability(data) {
+      return data.keys().hasAll(['date', 'session', 'status', 'updatedAt'])
+        && data.keys().hasOnly(['date', 'session', 'status', 'note', 'updatedAt'])
+        && isValidDateStr(data.date)
+        && isValidSession(data.session)
+        && data.status in ['available', 'blocked']
+        && isOptionalString(data, 'note', 200)
+        && data.updatedAt == request.time;
+    }
+
+    function isValidBookedSlot(data) {
+      return data.keys().hasAll(['date', 'session', 'bookingRef', 'status', 'updatedAt'])
+        && data.keys().hasOnly(['date', 'session', 'bookingRef', 'status', 'updatedAt'])
+        && isValidDateStr(data.date)
+        && isValidSession(data.session)
+        && data.bookingRef is string && data.bookingRef.size() >= 1 && data.bookingRef.size() <= 40
+        && data.status == 'confirmed'
+        && data.updatedAt == request.time;
+    }
+
+    function isValidBookingCreate(data) {
+      return data.keys().hasAll([
+          'enquiryId', 'customerName', 'mobile', 'whatsapp',
+          'eventType', 'eventDate', 'session', 'expectedGuests',
+          'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'enquiryId', 'customerName', 'mobile', 'whatsapp', 'email',
+          'eventType', 'eventDate', 'session', 'expectedGuests',
+          'requirements', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.enquiryId is string && data.enquiryId.size() <= 24 && data.enquiryId.matches('^KVS-\\d{4}-[A-Z0-9]{4,8}$')
+        && data.customerName is string && data.customerName.size() >= 2 && data.customerName.size() <= 120
+        && data.mobile is string && data.mobile.size() >= 7 && data.mobile.size() <= 18 && data.mobile.matches('^[+0-9\\s\\-]{7,18}$')
+        && data.whatsapp is string && data.whatsapp.size() >= 7 && data.whatsapp.size() <= 18 && data.whatsapp.matches('^[+0-9\\s\\-]{7,18}$')
+        && isOptionalString(data, 'email', 160)
+        && data.eventType is string && data.eventType.size() >= 2 && data.eventType.size() <= 80
+        && isValidDateStr(data.eventDate)
+        && isValidSession(data.session)
+        && data.expectedGuests is number && data.expectedGuests >= 1 && data.expectedGuests <= 10000
+        && isOptionalString(data, 'requirements', 1500)
+        && data.status == 'pending'
+        && data.createdAt == request.time
+        && data.updatedAt == request.time;
+    }
+
+    function isValidBookingUpdate(data) {
+      return data.keys().hasAll([
+          'enquiryId', 'customerName', 'mobile', 'whatsapp',
+          'eventType', 'eventDate', 'session', 'expectedGuests',
+          'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'enquiryId', 'customerName', 'mobile', 'whatsapp', 'email',
+          'eventType', 'eventDate', 'session', 'expectedGuests',
+          'requirements', 'status', 'adminNotes', 'createdAt', 'updatedAt'
+        ])
+        && data.enquiryId is string && data.enquiryId.size() <= 24 && data.enquiryId.matches('^KVS-\\d{4}-[A-Z0-9]{4,8}$')
+        && data.customerName is string && data.customerName.size() >= 2 && data.customerName.size() <= 120
+        && data.mobile is string && data.mobile.size() >= 7 && data.mobile.size() <= 18 && data.mobile.matches('^[+0-9\\s\\-]{7,18}$')
+        && data.whatsapp is string && data.whatsapp.size() >= 7 && data.whatsapp.size() <= 18 && data.whatsapp.matches('^[+0-9\\s\\-]{7,18}$')
+        && isOptionalString(data, 'email', 160)
+        && data.eventType is string && data.eventType.size() >= 2 && data.eventType.size() <= 80
+        && isValidDateStr(data.eventDate)
+        && isValidSession(data.session)
+        && data.expectedGuests is number && data.expectedGuests >= 1 && data.expectedGuests <= 10000
+        && isOptionalString(data, 'requirements', 1500)
+        && data.status in ['pending', 'confirmed', 'rejected', 'cancelled']
+        && isOptionalString(data, 'adminNotes', 1500)
+        && data.createdAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['email', 'role', 'createdAt'])
+        && data.keys().hasOnly(['email', 'role', 'createdAt'])
+        && data.email is string && data.email.size() >= 5 && data.email.size() <= 160
+        && data.role == 'admin'
+        && data.createdAt == request.time;
+    }
+
+    // ---- Collection Rules ----
+    match /test/connection {
+      allow get: if true;
+    }
+
+    match /site_config/{docId} {
+      allow get: if isValidId(docId);
+      allow list: if isAdmin();
+      allow create: if isValidId(docId) && isValidSiteConfig(incoming()) && isAdmin();
+      allow update: if isValidId(docId) && isValidSiteConfig(incoming()) && isAdmin();
+      allow delete: if isValidId(docId) && isAdmin();
+    }
+
+    match /facilities/{facilityId} {
+      allow get: if isValidId(facilityId) && (existing().confirmed == true || isAdmin());
+      allow list: if resource.data.confirmed == true || isAdmin();
+      allow create: if isValidId(facilityId) && isValidFacility(incoming()) && isAdmin();
+      allow update: if isValidId(facilityId) && isValidFacility(incoming()) && isAdmin();
+      allow delete: if isValidId(facilityId) && isAdmin();
+    }
+
+    match /occasions/{occasionId} {
+      allow get: if isValidId(occasionId) && (existing().enabled == true || isAdmin());
+      allow list: if resource.data.enabled == true || isAdmin();
+      allow create: if isValidId(occasionId) && isValidOccasion(incoming()) && isAdmin();
+      allow update: if isValidId(occasionId) && isValidOccasion(incoming()) && isAdmin();
+      allow delete: if isValidId(occasionId) && isAdmin();
+    }
+
+    match /gallery/{itemId} {
+      allow get: if isValidId(itemId) && (existing().published == true || isAdmin());
+      allow list: if resource.data.published == true || isAdmin();
+      allow create: if isValidId(itemId) && isValidGalleryItem(incoming()) && incoming().createdAt == request.time && isAdmin();
+      allow update: if isValidId(itemId) && isValidGalleryItem(incoming()) && incoming().createdAt == existing().createdAt && isAdmin();
+      allow delete: if isValidId(itemId) && isAdmin();
+    }
+
+    match /videos/{videoId} {
+      allow get: if isValidId(videoId) && (existing().published == true || isAdmin());
+      allow list: if resource.data.published == true || isAdmin();
+      allow create: if isValidId(videoId) && isValidVideoItem(incoming()) && incoming().createdAt == request.time && isAdmin();
+      allow update: if isValidId(videoId) && isValidVideoItem(incoming()) && incoming().createdAt == existing().createdAt && isAdmin();
+      allow delete: if isValidId(videoId) && isAdmin();
+    }
+
+    match /testimonials/{testimonialId} {
+      allow get: if isValidId(testimonialId) && (existing().published == true || isAdmin());
+      allow list: if resource.data.published == true || isAdmin();
+      allow create: if isValidId(testimonialId) && isValidTestimonial(incoming()) && incoming().createdAt == request.time && isAdmin();
+      allow update: if isValidId(testimonialId) && isValidTestimonial(incoming()) && incoming().createdAt == existing().createdAt && isAdmin();
+      allow delete: if isValidId(testimonialId) && isAdmin();
+    }
+
+    match /availability/{slotId} {
+      allow get: if isValidId(slotId);
+      allow list: if true;
+      allow create: if isValidId(slotId) && isValidAvailability(incoming()) && isAdmin();
+      allow update: if isValidId(slotId) && isValidAvailability(incoming()) && isAdmin();
+      allow delete: if isValidId(slotId) && isAdmin();
+    }
+
+    match /booked_slots/{slotId} {
+      allow get: if isValidId(slotId);
+      allow list: if true;
+      allow create: if isValidId(slotId) && isValidBookedSlot(incoming()) && isAdmin();
+      allow update: if isValidId(slotId) && isValidBookedSlot(incoming()) && isAdmin();
+      allow delete: if isValidId(slotId) && isAdmin();
+    }
+
+    match /bookings/{bookingId} {
+      allow get: if isValidId(bookingId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(bookingId) && isValidBookingCreate(incoming());
+      allow update: if isValidId(bookingId)
+        && isValidBookingUpdate(incoming())
+        && incoming().enquiryId == existing().enquiryId
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'adminNotes', 'updatedAt'])
+        && isAdmin();
+      allow delete: if isValidId(bookingId) && isAdmin();
+    }
+
+    match /admins/{adminUid} {
+      allow get: if isValidId(adminUid) && (isOwnerAdmin() || (isSignedIn() && request.auth.uid == adminUid));
+      allow list: if isOwnerAdmin();
+      allow create: if isValidId(adminUid) && isValidAdminUser(incoming()) && isOwnerAdmin();
+      allow update: if isValidId(adminUid) && isValidAdminUser(incoming()) && isOwnerAdmin();
+      allow delete: if isValidId(adminUid) && isOwnerAdmin();
+    }
+  }
+}
